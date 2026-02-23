@@ -1,0 +1,498 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>בלש האינדוקציה - זיהוי כשלים מתמטיים</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            color: #333;
+        }
+        
+        .game-container {
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            padding: 30px;
+            max-width: 900px;
+            width: 90%;
+            position: relative;
+        }
+        
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        
+        .title {
+            color: #4a5568;
+            font-size: 2.5em;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.1);
+        }
+        
+        .subtitle {
+            color: #718096;
+            font-size: 1.2em;
+        }
+        
+        .score-board {
+            display: flex;
+            justify-content: space-between;
+            background: #f7fafc;
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+        }
+        
+        .score-item {
+            text-align: center;
+        }
+        
+        .score-number {
+            font-size: 2em;
+            font-weight: bold;
+            color: #4299e1;
+        }
+        
+        .question-container {
+            background: #edf2f7;
+            border-radius: 15px;
+            padding: 25px;
+            margin-bottom: 20px;
+        }
+        
+        .difficulty-badge {
+            display: inline-block;
+            padding: 5px 15px;
+            border-radius: 20px;
+            color: white;
+            font-weight: bold;
+            margin-bottom: 15px;
+        }
+        
+        .difficulty-easy { background: #48bb78; }
+        .difficulty-medium { background: #ed8936; }
+        .difficulty-hard { background: #e53e3e; }
+        
+        .proof-container {
+            background: white;
+            border: 2px solid #e2e8f0;
+            border-radius: 10px;
+            padding: 20px;
+            margin: 15px 0;
+            font-family: 'Courier New', monospace;
+            line-height: 1.6;
+            white-space: pre-line;
+        }
+        
+        .options-container {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 15px;
+            margin: 20px 0;
+        }
+        
+        .option-button {
+            background: #4299e1;
+            color: white;
+            border: none;
+            padding: 15px 20px;
+            border-radius: 10px;
+            font-size: 1.1em;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-align: center;
+        }
+        
+        .option-button:hover {
+            background: #3182ce;
+            transform: translateY(-2px);
+        }
+        
+        .option-button.correct {
+            background: #48bb78;
+        }
+        
+        .option-button.incorrect {
+            background: #e53e3e;
+        }
+        
+        .feedback {
+            padding: 20px;
+            border-radius: 10px;
+            margin: 20px 0;
+            display: none;
+        }
+        
+        .feedback.show {
+            display: block;
+        }
+        
+        .feedback.correct {
+            background: #c6f6d5;
+            border: 2px solid #48bb78;
+            color: #22543d;
+        }
+        
+        .feedback.incorrect {
+            background: #fed7d7;
+            border: 2px solid #e53e3e;
+            color: #742a2a;
+        }
+        
+        .next-button {
+            background: #805ad5;
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            border-radius: 25px;
+            font-size: 1.2em;
+            cursor: pointer;
+            margin: 20px auto;
+            display: none;
+        }
+        
+        .next-button.show {
+            display: block;
+        }
+        
+        .progress-bar {
+            background: #e2e8f0;
+            border-radius: 10px;
+            height: 8px;
+            margin-bottom: 20px;
+        }
+        
+        .progress-fill {
+            background: linear-gradient(45deg, #4299e1, #805ad5);
+            height: 100%;
+            border-radius: 10px;
+            transition: width 0.3s ease;
+        }
+        
+        .game-over {
+            text-align: center;
+            display: none;
+        }
+        
+        .final-score {
+            font-size: 3em;
+            color: #4299e1;
+            margin: 20px 0;
+        }
+        
+        .restart-button {
+            background: #48bb78;
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            border-radius: 25px;
+            font-size: 1.2em;
+            cursor: pointer;
+        }
+        
+        .math {
+            font-family: 'Times New Roman', serif;
+            font-style: italic;
+        }
+    </style>
+</head>
+<body>
+    <div class="game-container">
+        <div class="header">
+            <h1 class="title">🕵️ בלש האינדוקציה</h1>
+            <p class="subtitle">זהו כשלים לוגיים בהוכחות מתמטיות</p>
+        </div>
+        
+        <div class="score-board">
+            <div class="score-item">
+                <div class="score-number" id="score">0</div>
+                <div>ניקוד</div>
+            </div>
+            <div class="score-item">
+                <div class="score-number" id="question-num">1</div>
+                <div>שאלה</div>
+            </div>
+            <div class="score-item">
+                <div class="score-number" id="streak">0</div>
+                <div>רצף נכון</div>
+            </div>
+        </div>
+        
+        <div class="progress-bar">
+            <div class="progress-fill" id="progress"></div>
+        </div>
+        
+        <div id="question-area">
+            <div class="question-container">
+                <span class="difficulty-badge" id="difficulty">בסיסי</span>
+                <h3 id="question-title">זהו את הכשל בהוכחה הבאה:</h3>
+                <div class="proof-container" id="proof"></div>
+                
+                <div class="options-container" id="options"></div>
+                
+                <div class="feedback" id="feedback"></div>
+                
+                <button class="next-button" id="next-btn" onclick="nextQuestion()">השאלה הבאה ➡️</button>
+            </div>
+        </div>
+        
+        <div class="game-over" id="game-over">
+            <h2>🎉 סיימת את המשחק!</h2>
+            <div class="final-score" id="final-score">0</div>
+            <p id="performance-msg"></p>
+            <button class="restart-button" onclick="restartGame()">שחק שוב</button>
+        </div>
+    </div>
+
+    <script>
+        const questions = [
+            {
+                difficulty: "easy",
+                title: "זהו את הכשל בהוכחה הבאה:",
+                proof: `נוכיח כי לכל n≥1: 2ⁿ > n²
+
+בסיס האינדוקציה: עבור n=1
+2¹ = 2 > 1² = 1 ✓
+
+צעד האינדוקציה: נניח שהטענה נכונה עבור n=k, כלומר 2ᵏ > k²
+נוכיח עבור n=k+1:
+2^(k+1) = 2·2ᵏ > 2k² = k² + k² > k² + 2k + 1 = (k+1)²
+
+לכן הטענה נכונה לכל n≥1`,
+                options: [
+                    "אין כשל - ההוכחה נכונה",
+                    "הבסיס שגוי - צריך לבדוק יותר מקרים",
+                    "השלב k² + k² > k² + 2k + 1 לא תמיד נכון",
+                    "הנוסחה 2^(k+1) = 2·2ᵏ שגויה"
+                ],
+                correct: 2,
+                explanation: "השגיאה היא בשלב k² + k² > k² + 2k + 1. זה אומר ששני k² גדול מ-k² + 2k + 1, כלומר k² > 2k + 1, מה שלא תמיד נכון (למשל עבור k=2: 4 לא גדול מ-5)."
+            },
+            {
+                difficulty: "medium",
+                title: "מצא את השגיאה בהוכחה:",
+                proof: `נוכיח: 1 + 3 + 5 + ... + (2n-1) = n²
+
+בסיס: עבור n=1: 2(1)-1 = 1 = 1² ✓
+
+צעד האינדוקציה: נניח 1 + 3 + ... + (2k-1) = k²
+נוכיח עבור n=k+1:
+1 + 3 + ... + (2k-1) + (2k+1) = k² + (2k+1) = k² + 2k + 1 = (k+1)²
+
+מכאן שהטענה נכונה לכל n≥1`,
+                options: [
+                    "הבסיס לא נבדק כראוי",
+                    "השתמשנו בהנחת האינדוקציה ישירות במקום להוכיח",
+                    "הנוסחה (2k+1) שגויה - צריך (2(k+1)-1)",
+                    "אין שגיאה - ההוכחה תקינה"
+                ],
+                correct: 2,
+                explanation: "האיבר הבא בסדרה אחרי (2k-1) הוא (2(k+1)-1) = 2k+1, אז למעשה זה נכון. ההוכחה תקינה!"
+            },
+            {
+                difficulty: "hard",
+                title: "זהו את הכשל העדין:",
+                proof: `נוכיח כי כל מספר ממשי חיובי שווה ל-1:
+
+יהי a מספר חיובי כלשהו. נגדיר: aⁿ = 1 לכל n≥1
+
+בסיס: a¹ = a, אז נדרוש a = 1
+
+צעד האינדוקציה: נניח aᵏ = 1
+אז a^(k+1) = a·aᵏ = a·1 = a
+
+אבל לפי הנחתנו צריך להיות a^(k+1) = 1
+לכן a = 1
+
+מכאן שכל מספר חיובי שווה ל-1`,
+                options: [
+                    "הגדרנו את מה שרצינו להוכיח (חזור מעגלי)",
+                    "הבסיס שגוי - לא כל a מקיים a¹ = 1",
+                    "צעד האינדוקציה מניח את המסקנה",
+                    "כל הטעויות הנ\"ל"
+                ],
+                correct: 3,
+                explanation: "זוהי הוכחה עם טעויות רבות: הגדרנו aⁿ = 1 (מה שאנו רוצים להוכיח), הבסיס מניח a = 1, וצעד האינדוקציה משתמש בהנחה השגויה."
+            },
+            {
+                difficulty: "medium",
+                title: "בדוק את הוכחת השווה:",
+                proof: `נוכיח: סכום הזוויות במצולע n-צלעות הוא (n-2)·180°
+
+בסיס: עבור n=3 (משולש): סכום הזוויות הוא 180° = (3-2)·180° ✓
+
+צעד האינדוקציה: נניח נכון עבור מצולע עם k צלעות
+נוכיח עבור מצולע עם k+1 צלעות:
+
+כשמוסיפים צלע למצולע, אנו מוסיפים זווית חדשה.
+סכום הזוויות החדש = (k-2)·180° + 180° = (k-1)·180° = ((k+1)-2)·180°
+
+לכן הטענה נכונה`,
+                options: [
+                    "הוכחה תקינה לחלוטין",
+                    "כשמוסיפים צלע, לא מוסיפים רק זווית אחת",
+                    "הבסיס צריך להתחיל מ-n=4",
+                    "הנוסחה (k-2)·180° + 180° = (k-1)·180° שגויה"
+                ],
+                correct: 1,
+                explanation: "כשמוסיפים צלע (קודקוד) למצולע, אנו למעשה מוסיפים זווית אחת אבל משנים זווית קיימת. התהליך מורכב יותר מסתם חיבור של זווית."
+            },
+            {
+                difficulty: "easy",
+                title: "מצא את השגיאה בהוכחה:",
+                proof: `נוכיח כי n! > 2ⁿ לכל n≥5
+
+בסיס: עבור n=5: 5! = 120 > 2⁵ = 32 ✓
+
+צעד האינדוקציה: נניח k! > 2ᵏ עבור k≥5
+נוכיח עבור n=k+1:
+(k+1)! = (k+1)·k! > (k+1)·2ᵏ
+
+כיוון ש-k+1 ≥ 6 > 2, מתקיים:
+(k+1)·2ᵏ > 2·2ᵏ = 2^(k+1)
+
+לכן (k+1)! > 2^(k+1)`,
+                options: [
+                    "הבסיס לא מספיק - צריך לבדוק גם n=4",
+                    "השוואה k+1 > 2 לא תקפה לכל k",
+                    "ההוכחה תקינה",
+                    "צעד האינדוקציה משתמש בהנחה שגויה"
+                ],
+                correct: 2,
+                explanation: "ההוכחה תקינה! הבסיס מתחיל מ-n=5 כנדרש, ובצעד האינדוקציה עבור k≥5 אכן k+1≥6>2, אז ההוכחה נכונה."
+            }
+        ];
+        
+        let currentQuestion = 0;
+        let score = 0;
+        let streak = 0;
+        let maxStreak = 0;
+        
+        function loadQuestion() {
+            const q = questions[currentQuestion];
+            document.getElementById('difficulty').textContent = 
+                q.difficulty === 'easy' ? 'בסיסי' : 
+                q.difficulty === 'medium' ? 'בינוני' : 'מתקדם';
+            document.getElementById('difficulty').className = `difficulty-badge difficulty-${q.difficulty}`;
+            
+            document.getElementById('question-title').textContent = q.title;
+            document.getElementById('proof').textContent = q.proof;
+            
+            const optionsContainer = document.getElementById('options');
+            optionsContainer.innerHTML = '';
+            
+            q.options.forEach((option, index) => {
+                const button = document.createElement('button');
+                button.className = 'option-button';
+                button.textContent = option;
+                button.onclick = () => selectAnswer(index);
+                optionsContainer.appendChild(button);
+            });
+            
+            document.getElementById('feedback').classList.remove('show');
+            document.getElementById('next-btn').classList.remove('show');
+            
+            updateProgress();
+        }
+        
+        function selectAnswer(selected) {
+            const q = questions[currentQuestion];
+            const buttons = document.querySelectorAll('.option-button');
+            const feedback = document.getElementById('feedback');
+            
+            buttons.forEach((button, index) => {
+                button.disabled = true;
+                if (index === q.correct) {
+                    button.classList.add('correct');
+                } else if (index === selected && index !== q.correct) {
+                    button.classList.add('incorrect');
+                }
+            });
+            
+            if (selected === q.correct) {
+                score += q.difficulty === 'easy' ? 10 : q.difficulty === 'medium' ? 15 : 20;
+                streak++;
+                maxStreak = Math.max(maxStreak, streak);
+                
+                feedback.className = 'feedback correct show';
+                feedback.innerHTML = `<strong>✅ נכון מצוין!</strong><br>${q.explanation}`;
+            } else {
+                streak = 0;
+                feedback.className = 'feedback incorrect show';
+                feedback.innerHTML = `<strong>❌ לא נכון</strong><br>${q.explanation}`;
+            }
+            
+            updateScore();
+            document.getElementById('next-btn').classList.add('show');
+        }
+        
+        function nextQuestion() {
+            currentQuestion++;
+            if (currentQuestion >= questions.length) {
+                endGame();
+            } else {
+                document.getElementById('question-num').textContent = currentQuestion + 1;
+                loadQuestion();
+            }
+        }
+        
+        function updateScore() {
+            document.getElementById('score').textContent = score;
+            document.getElementById('streak').textContent = streak;
+        }
+        
+        function updateProgress() {
+            const progress = ((currentQuestion + 1) / questions.length) * 100;
+            document.getElementById('progress').style.width = progress + '%';
+        }
+        
+        function endGame() {
+            document.getElementById('question-area').style.display = 'none';
+            document.getElementById('game-over').style.display = 'block';
+            document.getElementById('final-score').textContent = score;
+            
+            let message = '';
+            if (score >= 80) message = 'מדהים! אתה מומחה אמיתי לאינדוקציה! 🏆';
+            else if (score >= 60) message = 'כל הכבוד! ביצועים טובים מאוד! 🎯';
+            else if (score >= 40) message = 'לא רע! עם קצת תרגול תהיה מושלם! 📚';
+            else message = 'זה בסדר, המתמטיקה דורשת תרגול. נסה שוב! 💪';
+            
+            document.getElementById('performance-msg').textContent = message;
+        }
+        
+        function restartGame() {
+            currentQuestion = 0;
+            score = 0;
+            streak = 0;
+            maxStreak = 0;
+            
+            document.getElementById('question-area').style.display = 'block';
+            document.getElementById('game-over').style.display = 'none';
+            document.getElementById('question-num').textContent = '1';
+            
+            updateScore();
+            loadQuestion();
+        }
+        
+        // Initialize game
+        window.onload = function() {
+            loadQuestion();
+            updateScore();
+        };
+    </script>
+</body>
+</html>
